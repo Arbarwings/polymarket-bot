@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["paper", "strategy", "logging"],
+  "properties": {
+    "paper": {
+      "type": "boolean",
+      "description": "Enable paper trading mode (no real orders)"
+    },
+    "debug": {
+      "type": "boolean",
+      "description": "Enable debug logging"
+    },
+    "strategy": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["copyTrader"],
+          "description": "Strategy type"
+        },
+        "copyTrader": {
+          "type": "object",
+          "required": [
+            "leaderAddress",
+            "pollingIntervalMs",
+            "maxMarketsToTrack",
+            "blocklist",
+            "pricing",
+            "sizing"
+          ],
+          "properties": {
+            "leaderAddress": {
+              "type": "string",
+              "pattern": "^0x[a-fA-F0-9]{40}$",
+              "description": "Wallet address of trader to copy"
+            },
+            "pollingIntervalMs": {
+              "type": "integer",
+              "minimum": 100,
+              "description": "Polling interval in milliseconds"
+            },
+            "maxMarketsToTrack": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum markets to auto-discover"
+            },
+            "blocklist": {
+              "type": "object",
+              "properties": {
+                "conditionIds": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Condition IDs to block"
+                },
+                "tokenIds": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Token IDs to block"
+                }
+              }
+            },
+            "pricing": {
+              "type": "object",
+              "properties": {
+                "maxBuyPrice": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 0.99,
+                  "description": "Maximum price for BUY orders"
+                },
+                "minSellPrice": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 0.99,
+                  "description": "Minimum price for SELL orders"
+                }
+              }
+            },
+            "sizing": {
+              "type": "object",
+              "properties": {
+                "multiplier": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Size multiplier"
+                },
+                "minSize": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Minimum order size"
+                },
+                "maxSize": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Maximum order size"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"],
+          "description": "Log level"
+        },
+        "journalPath": {
+          "type": "string",
+          "description": "Path to paper trading journal"
+        }
+      }
+    }
+  }
+}

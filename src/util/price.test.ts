@@ -1,0 +1,87 @@
+import { test, expect, describe } from "bun:test";
+import {
+  roundToTick,
+  applyCapFloor,
+  applyMultiplier,
+  clamp,
+  parsePrice,
+} from "./price.ts";
+
+describe("roundToTick", () => {
+  test("rounds BUY down to nearest tick", () => {
+    expect(roundToTick(0.657, "0.01", "BUY")).toBe(0.65);
+    expect(roundToTick(0.659, "0.01", "BUY")).toBe(0.65);
+    expect(roundToTick(0.65, "0.01", "BUY")).toBe(0.65);
+  });
+
+  test("rounds SELL up to nearest tick", () => {
+    expect(roundToTick(0.651, "0.01", "SELL")).toBe(0.66);
+    expect(roundToTick(0.659, "0.01", "SELL")).toBe(0.66);
+    expect(roundToTick(0.65, "0.01", "SELL")).toBe(0.65);
+  });
+
+  test("handles smaller tick sizes", () => {
+    expect(roundToTick(0.6543, "0.001", "BUY")).toBe(0.654);
+    expect(roundToTick(0.6543, "0.001", "SELL")).toBe(0.655);
+  });
+
+  test("handles zero/invalid tick size gracefully", () => {
+    expect(roundToTick(0.65, "0", "BUY")).toBe(0.65);
+  });
+});
+
+describe("applyCapFloor", () => {
+  test("caps BUY price at maxBuyPrice", () => {
+    expect(applyCapFloor(0.9, "BUY", 0.85, 0.05)).toBe(0.85);
+    expect(applyCapFloor(0.8, "BUY", 0.85, 0.05)).toBe(0.8);
+  });
+
+  test("floors SELL price at minSellPrice", () => {
+    expect(applyCapFloor(0.03, "SELL", 0.95, 0.05)).toBe(0.05);
+    expect(applyCapFloor(0.1, "SELL", 0.95, 0.05)).toBe(0.1);
+  });
+
+  test("handles edge cases at boundaries", () => {
+    expect(applyCapFloor(0.85, "BUY", 0.85, 0.05)).toBe(0.85);
+    expect(applyCapFloor(0.05, "SELL", 0.95, 0.05)).toBe(0.05);
+  });
+});
+
+describe("applyMultiplier", () => {
+  test("applies multiplier correctly", () => {
+    expect(applyMultiplier(100, 0.5, 1, 1000)).toBe(50);
+    expect(applyMultiplier(100, 2.0, 1, 1000)).toBe(200);
+  });
+
+  test("respects min size", () => {
+    expect(applyMultiplier(10, 0.05, 1, 1000)).toBe(1);
+    expect(applyMultiplier(5, 0.1, 5, 1000)).toBe(5);
+  });
+
+  test("respects max size", () => {
+    expect(applyMultiplier(1000, 2.0, 1, 500)).toBe(500);
+    expect(applyMultiplier(10000, 1.0, 1, 100)).toBe(100);
+  });
+});
+
+describe("clamp", () => {
+  test("clamps values within range", () => {
+    expect(clamp(5, 0, 10)).toBe(5);
+    expect(clamp(-5, 0, 10)).toBe(0);
+    expect(clamp(15, 0, 10)).toBe(10);
+  });
+});
+
+describe("parsePrice", () => {
+  test("parses valid numbers", () => {
+    expect(parsePrice("0.65")).toBe(0.65);
+    expect(parsePrice(0.65)).toBe(0.65);
+    expect(parsePrice("100")).toBe(100);
+  });
+
+  test("returns null for invalid values", () => {
+    expect(parsePrice(undefined)).toBeNull();
+    expect(parsePrice("invalid")).toBeNull();
+    expect(parsePrice("")).toBeNull();
+  });
+});
