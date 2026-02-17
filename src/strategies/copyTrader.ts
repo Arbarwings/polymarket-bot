@@ -2,6 +2,7 @@ import type { Strategy, StrategyContext } from "./strategy.ts";
 import type { LeaderTrade } from "../polymarket/types.ts";
 import { LeaderWatcher } from "../polymarket/leaderWatcher.ts";
 import { roundToTick, applyCapFloor, applyMultiplier, capSizeByTotalPrice } from "../util/price.ts";
+import { POLYMARKET_MIN_ORDER_SIZE, POLYMARKET_MIN_ORDER_AMOUNT } from "../polymarket/constants.ts";
 
 export class CopyTraderStrategy implements Strategy {
   readonly name = "copyTrader";
@@ -57,6 +58,7 @@ export class CopyTraderStrategy implements Strategy {
   async stop(): Promise<void> {
     console.log("[CopyTrader] Stopping...");
     this.leaderWatcher.stop();
+    await this.ctx.broker.cancelAllOrders();
     this.ctx.marketWs.disconnect();
   }
 
@@ -150,11 +152,25 @@ export class CopyTraderStrategy implements Strategy {
       copyConfig.sizing.maxTotalPrice
     );
 
+    // Enforce Polymarket API minimum order size (hard limit, regardless of config)
+    const effectiveMinSize = Math.max(copyConfig.sizing.minSize, POLYMARKET_MIN_ORDER_SIZE);
+
     // Skip if capped size falls below minimum
-    if (ourSize < copyConfig.sizing.minSize) {
+    if (ourSize < effectiveMinSize) {
       if (this.ctx.config.debug) {
         console.log(
-          `[CopyTrader] Size ${ourSize} after maxTotalPrice cap is below minSize ${copyConfig.sizing.minSize}, skipping`
+          `[CopyTrader] Size ${ourSize} after maxTotalPrice cap is below minSize ${effectiveMinSize}, skipping`
+        );
+      }
+      return;
+    }
+
+    // Skip if total dollar amount is below Polymarket minimum
+    const totalAmount = roundedPrice * ourSize;
+    if (totalAmount < POLYMARKET_MIN_ORDER_AMOUNT) {
+      if (this.ctx.config.debug) {
+        console.log(
+          `[CopyTrader] Order amount $${totalAmount.toFixed(2)} is below minimum $${POLYMARKET_MIN_ORDER_AMOUNT}, skipping`
         );
       }
       return;

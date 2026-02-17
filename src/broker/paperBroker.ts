@@ -125,6 +125,10 @@ export class PaperBroker implements Broker {
     }
   }
 
+  async cancelAllOrders(): Promise<void> {
+    console.log("[PaperBroker] Cancel all orders (no-op in paper mode)");
+  }
+
   getPosition(tokenId: string): Position | undefined {
     return this.positions.get(tokenId);
   }

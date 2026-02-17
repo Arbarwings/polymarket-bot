@@ -25,4 +25,5 @@ export interface Broker {
   readonly name: string;
   readonly isPaper: boolean;
   placeOrder(request: OrderRequest): Promise<OrderResult>;
+  cancelAllOrders(): Promise<void>;
 }

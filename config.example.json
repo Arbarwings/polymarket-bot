@@ -19,7 +19,7 @@
       },
       "sizing": {
         "multiplier": 1.0,
-        "minSize": 1,
+        "minSize": 5,
         "maxSize": 1000,
         "maxTotalPrice": 100
       }

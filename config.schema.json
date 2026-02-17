@@ -94,8 +94,8 @@
                 },
                 "minSize": {
                   "type": "number",
-                  "minimum": 0,
-                  "description": "Minimum order size"
+                  "minimum": 5,
+                  "description": "Minimum order size (Polymarket API requires at least 5 shares per order)"
                 },
                 "maxSize": {
                   "type": "number",

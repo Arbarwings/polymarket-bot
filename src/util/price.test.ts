@@ -94,6 +94,24 @@ describe("capSizeByTotalPrice", () => {
     // 100 * 0.5 = 50, maxTotalPrice is 50 => within limit
     expect(capSizeByTotalPrice(100, 0.5, 50)).toBe(100);
   });
+
+  test("produces size below 5 at high prices with low maxTotalPrice", () => {
+    // maxTotalPrice=4 at price 0.84 => floor(4/0.84) = 4, below Polymarket minimum of 5
+    expect(capSizeByTotalPrice(20, 0.84, 4)).toBe(4);
+    // maxTotalPrice=4 at price 0.92 => floor(4/0.92) = 4
+    expect(capSizeByTotalPrice(20, 0.92, 4)).toBe(4);
+    // maxTotalPrice=4 at price 0.90 => floor(4/0.90) = 4
+    expect(capSizeByTotalPrice(20, 0.90, 4)).toBe(4);
+  });
+
+  test("produces valid size with maxTotalPrice=5 at high prices", () => {
+    // maxTotalPrice=5 at price 0.84 => floor(5/0.84) = 5, meets minimum
+    expect(capSizeByTotalPrice(20, 0.84, 5)).toBe(5);
+    // maxTotalPrice=5 at price 0.92 => floor(5/0.92) = 5
+    expect(capSizeByTotalPrice(20, 0.92, 5)).toBe(5);
+    // maxTotalPrice=5 at price 0.99 => floor(5/0.99) = 5
+    expect(capSizeByTotalPrice(20, 0.99, 5)).toBe(5);
+  });
 });
 
 describe("clamp", () => {
