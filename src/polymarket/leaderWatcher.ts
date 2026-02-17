@@ -1,5 +1,7 @@
 import type { LeaderTrade } from "./types.ts";
 
+export type LeaderDataSource = "trades" | "activity";
+
 export interface LeaderWatcherCallbacks {
   onNewTrade: (trade: LeaderTrade) => void;
   onError?: (error: Error) => void;
@@ -8,6 +10,7 @@ export interface LeaderWatcherCallbacks {
 export class LeaderWatcher {
   private leaderAddress: string;
   private dataApiHost: string;
+  private dataSource: LeaderDataSource;
   private pollingIntervalMs: number;
   private callbacks: LeaderWatcherCallbacks;
   private debug: boolean;
@@ -22,10 +25,12 @@ export class LeaderWatcher {
     dataApiHost: string,
     pollingIntervalMs: number,
     callbacks: LeaderWatcherCallbacks,
-    debug = false
+    debug = false,
+    dataSource: LeaderDataSource = "trades",
   ) {
     this.leaderAddress = leaderAddress;
     this.dataApiHost = dataApiHost;
+    this.dataSource = dataSource;
     this.pollingIntervalMs = pollingIntervalMs;
     this.callbacks = callbacks;
     this.debug = debug;
@@ -54,13 +59,17 @@ export class LeaderWatcher {
     }
 
     try {
-      await this.fetchLeaderTrades();
+      if (this.dataSource === "activity") {
+        await this.fetchLeaderActivity();
+      } else {
+        await this.fetchLeaderTrades();
+      }
     } catch (err) {
       if (this.debug) {
         console.error("[LeaderWatcher] Poll error:", err);
       }
       this.callbacks.onError?.(
-        err instanceof Error ? err : new Error(String(err))
+        err instanceof Error ? err : new Error(String(err)),
       );
     }
 
@@ -71,10 +80,10 @@ export class LeaderWatcher {
   }
 
   private async fetchLeaderTrades(): Promise<void> {
-    // Use the /trades endpoint filtered by user address
     const url = new URL(`${this.dataApiHost}/trades`);
     url.searchParams.set("user", this.leaderAddress);
-    url.searchParams.set("limit", "50");
+    url.searchParams.set("limit", "30");
+    url.searchParams.set("offset", "0");
 
     const response = await fetch(url.toString());
 
@@ -95,6 +104,61 @@ export class LeaderWatcher {
       outcomeIndex: number;
     }>;
 
+    this.processRawTrades(trades);
+  }
+
+  private async fetchLeaderActivity(): Promise<void> {
+    const url = new URL(`${this.dataApiHost}/activity`);
+    url.searchParams.set("user", this.leaderAddress);
+    url.searchParams.set("type", "TRADE");
+    url.searchParams.set("limit", "30");
+    url.searchParams.set("offset", "0");
+    url.searchParams.set("sortBy", "TIMESTAMP");
+    url.searchParams.set("sortDirection", "DESC");
+
+    const response = await fetch(url.toString());
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch leader activity: ${response.status}`,
+      );
+    }
+
+    const activities = (await response.json()) as Array<{
+      proxyWallet: string;
+      side: "BUY" | "SELL";
+      asset: string;
+      conditionId: string;
+      size: number;
+      usdcSize: number;
+      price: number;
+      timestamp: number;
+      transactionHash: string;
+      outcome: string;
+      outcomeIndex: number;
+      type: string;
+    }>;
+
+    // The type filter is set in the query, but double-check in case
+    const trades = activities.filter((a) => a.type === "TRADE");
+
+    this.processRawTrades(trades);
+  }
+
+  private processRawTrades(
+    trades: Array<{
+      proxyWallet: string;
+      side: "BUY" | "SELL";
+      asset: string;
+      conditionId: string;
+      size: number;
+      price: number;
+      timestamp: number;
+      transactionHash: string;
+      outcome: string;
+      outcomeIndex: number;
+    }>,
+  ): void {
     // Process trades from oldest to newest
     const sortedTrades = trades
       .filter((t) => t.timestamp > this.lastPollTimestamp)
@@ -131,7 +195,7 @@ export class LeaderWatcher {
 
       if (this.debug) {
         console.log(
-          `[LeaderWatcher] New trade: ${trade.side} ${trade.size} @ ${trade.price} (${trade.outcome})`
+          `[LeaderWatcher] New trade: ${trade.side} ${trade.size} @ ${trade.price} (${trade.outcome})`,
         );
       }
 

@@ -43,13 +43,13 @@ async function main(): Promise<void> {
         console.error("[MarketWs] Error:", err);
       },
     },
-    botConfig.debug
+    botConfig.debug,
   );
 
   // Create market metadata cache
   const metadataCache = new MarketMetadataCache(
     envConfig.clobHost,
-    botConfig.debug
+    botConfig.debug,
   );
 
   // Create broker (paper or real)

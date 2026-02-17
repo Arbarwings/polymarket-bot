@@ -11,7 +11,7 @@ export interface PolymarketClients {
 
 export async function initClobClient(
   envConfig: EnvConfig,
-  botConfig: BotConfig
+  botConfig: BotConfig,
 ): Promise<PolymarketClients> {
   const wallet = new Wallet(envConfig.privateKey);
   const walletAddress = await wallet.getAddress();
@@ -26,7 +26,7 @@ export async function initClobClient(
   const unauthClient = new ClobClient(
     envConfig.clobHost,
     POLYGON_CHAIN_ID,
-    wallet
+    wallet,
   );
 
   // Try to derive existing API key first, then create if needed
@@ -42,7 +42,7 @@ export async function initClobClient(
   } catch (deriveErr) {
     if (botConfig.debug) {
       console.log(
-        "[ClobClient] Derive failed, attempting to create API key..."
+        "[ClobClient] Derive failed, attempting to create API key...",
       );
     }
     try {
@@ -53,10 +53,10 @@ export async function initClobClient(
     } catch (createErr) {
       console.error("[ClobClient] Failed to create/derive API key");
       console.error(
-        "[ClobClient] Make sure your wallet has an active Polymarket account"
+        "[ClobClient] Make sure your wallet has an active Polymarket account",
       );
       console.error(
-        "[ClobClient] Visit https://polymarket.com and connect your wallet first"
+        "[ClobClient] Visit https://polymarket.com and connect your wallet first",
       );
       throw createErr;
     }
@@ -69,7 +69,7 @@ export async function initClobClient(
     wallet,
     creds,
     envConfig.signatureType,
-    envConfig.funderAddress
+    envConfig.funderAddress,
   );
 
   return { clobClient, wallet };

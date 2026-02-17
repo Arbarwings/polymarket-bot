@@ -1,7 +1,7 @@
 import type { Strategy, StrategyContext } from "./strategy.ts";
 import type { LeaderTrade } from "../polymarket/types.ts";
 import { LeaderWatcher } from "../polymarket/leaderWatcher.ts";
-import { roundToTick, applyCapFloor, applyMultiplier } from "../util/price.ts";
+import { roundToTick, applyCapFloor, applyMultiplier, capSizeByTotalPrice } from "../util/price.ts";
 
 export class CopyTraderStrategy implements Strategy {
   readonly name = "copyTrader";
@@ -30,16 +30,21 @@ export class CopyTraderStrategy implements Strategy {
           console.error("[CopyTrader] Leader watcher error:", err);
         },
       },
-      ctx.config.debug
+      ctx.config.debug,
+      copyConfig.dataSource ?? "trades",
     );
   }
 
   async start(): Promise<void> {
+    const copyConfig = this.ctx.config.strategy.copyTrader;
     console.log(
-      `[CopyTrader] Starting - copying ${this.ctx.config.strategy.copyTrader.leaderAddress}`
+      `[CopyTrader] Starting - copying ${copyConfig.leaderAddress}`
     );
     console.log(
       `[CopyTrader] Mode: ${this.ctx.config.paper ? "PAPER" : "LIVE"}`
+    );
+    console.log(
+      `[CopyTrader] Data source: ${copyConfig.dataSource ?? "trades"}`
     );
 
     // Connect to market WebSocket
@@ -131,12 +136,29 @@ export class CopyTraderStrategy implements Strategy {
     }
 
     // Calculate our order size using multiplier
-    const ourSize = applyMultiplier(
+    let ourSize = applyMultiplier(
       trade.size,
       copyConfig.sizing.multiplier,
       copyConfig.sizing.minSize,
       copyConfig.sizing.maxSize
     );
+
+    // Cap size so total price (price × size) stays within maxTotalPrice
+    ourSize = capSizeByTotalPrice(
+      ourSize,
+      roundedPrice,
+      copyConfig.sizing.maxTotalPrice
+    );
+
+    // Skip if capped size falls below minimum
+    if (ourSize < copyConfig.sizing.minSize) {
+      if (this.ctx.config.debug) {
+        console.log(
+          `[CopyTrader] Size ${ourSize} after maxTotalPrice cap is below minSize ${copyConfig.sizing.minSize}, skipping`
+        );
+      }
+      return;
+    }
 
     // Get the token ID (use the one from the trade directly since it's the asset)
     const tokenId = trade.asset;

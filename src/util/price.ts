@@ -54,6 +54,25 @@ export function applyMultiplier(
 }
 
 /**
+ * Cap order size so that total price (price × size) does not exceed maxTotalPrice.
+ * Returns the original size if no cap is set or the total is already within limit.
+ */
+export function capSizeByTotalPrice(
+  size: number,
+  price: number,
+  maxTotalPrice: number | undefined
+): number {
+  if (maxTotalPrice === undefined || maxTotalPrice <= 0) {
+    return size;
+  }
+  const totalPrice = price * size;
+  if (totalPrice <= maxTotalPrice) {
+    return size;
+  }
+  return Math.floor(maxTotalPrice / price);
+}
+
+/**
  * Clamp a value between min and max
  */
 export function clamp(value: number, min: number, max: number): number {

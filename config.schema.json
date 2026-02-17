@@ -36,6 +36,12 @@
               "pattern": "^0x[a-fA-F0-9]{40}$",
               "description": "Wallet address of trader to copy"
             },
+            "dataSource": {
+              "type": "string",
+              "enum": ["trades", "activity"],
+              "default": "trades",
+              "description": "Which Data API endpoint to poll for leader trades. Use 'activity' for more up-to-date on-chain data."
+            },
             "pollingIntervalMs": {
               "type": "integer",
               "minimum": 100,
@@ -95,6 +101,11 @@
                   "type": "number",
                   "minimum": 0,
                   "description": "Maximum order size"
+                },
+                "maxTotalPrice": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Maximum total order price (price × size). If the total would exceed this, the size is reduced to fit within the limit."
                 }
               }
             }

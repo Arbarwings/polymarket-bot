@@ -6,6 +6,7 @@
     "type": "copyTrader",
     "copyTrader": {
       "leaderAddress": "0x_leader_wallet_address_to_copy",
+      "dataSource": "activity",
       "pollingIntervalMs": 1000,
       "maxMarketsToTrack": 50,
       "blocklist": {
@@ -19,7 +20,8 @@
       "sizing": {
         "multiplier": 1.0,
         "minSize": 1,
-        "maxSize": 1000
+        "maxSize": 1000,
+        "maxTotalPrice": 100
       }
     }
   },

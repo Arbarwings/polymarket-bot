@@ -18,9 +18,11 @@ export class RealBroker implements Broker {
     try {
       const side = request.side === "BUY" ? Side.BUY : Side.SELL;
 
+      const total = (request.size * request.price).toFixed(2);
+
       if (this.debug) {
         console.log(
-          `[RealBroker] Placing order: ${request.side} ${request.size} @ ${request.price}`
+          `[RealBroker] Placing order: ${request.side} ${request.size} @ ${request.price} | total: $${total}`
         );
       }
 
@@ -38,7 +40,9 @@ export class RealBroker implements Broker {
         OrderType.GTC
       );
 
-      console.log(`[RealBroker] Order placed: ${response.orderID}`);
+      console.log(
+        `[RealBroker] Order placed: ${request.side} ${request.size} @ ${request.price} | total: $${total} (orderId: ${response.orderID})`
+      );
 
       return {
         success: true,

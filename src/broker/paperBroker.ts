@@ -57,7 +57,7 @@ export class PaperBroker implements Broker {
     try {
       const line = JSON.stringify(entry) + "\n";
       const file = Bun.file(this.journalPath);
-      const existing = await file.exists() ? await file.text() : "";
+      const existing = (await file.exists()) ? await file.text() : "";
       await Bun.write(this.journalPath, existing + line);
     } catch (err) {
       if (this.debug) {
@@ -65,15 +65,16 @@ export class PaperBroker implements Broker {
       }
     }
 
+    const total = (request.size * request.price).toFixed(2);
     console.log(
-      `[PaperBroker] SIMULATED ${request.side} ${request.size} @ ${request.price} (orderId: ${orderId})`
+      `[PaperBroker] SIMULATED ${request.side} ${request.size} @ ${request.price} | total: $${total} (orderId: ${orderId})`,
     );
 
     if (this.debug) {
       const pos = this.positions.get(request.tokenId);
       if (pos) {
         console.log(
-          `[PaperBroker] Position: ${pos.size} shares @ avg ${pos.avgPrice.toFixed(4)}`
+          `[PaperBroker] Position: ${pos.size} shares @ avg ${pos.avgPrice.toFixed(4)}`,
         );
       }
     }

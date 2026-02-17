@@ -1,5 +1,7 @@
 export interface CopyTraderConfig {
   leaderAddress: string;
+  /** Which Data API endpoint to poll for leader trades: "trades" or "activity" (default: "trades") */
+  dataSource?: "trades" | "activity";
   pollingIntervalMs: number;
   maxMarketsToTrack: number;
   blocklist: {
@@ -14,6 +16,7 @@ export interface CopyTraderConfig {
     multiplier: number;
     minSize: number;
     maxSize: number;
+    maxTotalPrice?: number;
   };
 }
 
